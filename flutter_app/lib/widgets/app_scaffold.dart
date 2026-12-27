@@ -11,7 +11,7 @@ class AppScaffold extends StatelessWidget {
     super.key,
     required this.child,
     required this.currentIndex,
-    this.title = 'NyayaSetu',
+    this.title = 'Nyaygen',
   });
 
   void _onItemTapped(BuildContext context, int index) {
@@ -38,6 +38,22 @@ class AppScaffold extends StatelessWidget {
         title: Text(title),
         backgroundColor: AppTheme.saffron,
         foregroundColor: Colors.white,
+        // The bottom bar already offers Home, but a top-level shortcut means a
+        // tab never leaves the user hunting for the way back.
+        actions: [
+          if (currentIndex != 0)
+            IconButton(
+              icon: const Icon(Icons.home_outlined),
+              tooltip: 'Home',
+              onPressed: () => context.go('/home'),
+            ),
+          // Profile and account settings, reachable from every tab.
+          IconButton(
+            icon: const Icon(Icons.account_circle_outlined),
+            tooltip: 'Profile',
+            onPressed: () => context.go('/profile'),
+          ),
+        ],
       ),
       body: child,
       bottomNavigationBar: BottomNavigationBar(

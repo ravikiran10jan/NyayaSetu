@@ -12,6 +12,14 @@ class Advocate {
   final String? jurisdictionState;
   final String? city;
   final bool isVerified;
+  /// Every practice area the advocate lists; [practiceArea] is the display
+  /// string, so filtering has to use this list to match them all.
+  final List<String> practiceAreas;
+  /// Charges the advocate advertises, per consultation mode (rupees/minute).
+  final double chatRatePerMinute;
+  final double callRatePerMinute;
+  /// True when the advocate offers the first consultation at no charge.
+  final bool freeFirstConsultation;
 
   Advocate({
     required this.id,
@@ -27,6 +35,10 @@ class Advocate {
     this.jurisdictionState,
     this.city,
     this.isVerified = false,
+    this.practiceAreas = const [],
+    this.chatRatePerMinute = 0.0,
+    this.callRatePerMinute = 0.0,
+    this.freeFirstConsultation = false,
   });
 
   String get initials {
@@ -35,6 +47,14 @@ class Advocate {
       return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
     }
     return name.isNotEmpty ? name[0].toUpperCase() : '?';
+  }
+
+  /// Rows have carried this both as a number and as a string; anything
+  /// unusable falls back to 0, which the UI reads as "not specified".
+  static int _asYears(dynamic value) {
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value.trim()) ?? 0;
+    return 0;
   }
 
   factory Advocate.fromJson(Map<String, dynamic> json) {
@@ -53,7 +73,7 @@ class Advocate {
               ? practiceAreas.join(', ')
               : ''),
       rating: (json['rating'] ?? 0).toDouble(),
-      yearsOfExperience: json['yearsOfExperience'] ?? 0,
+      yearsOfExperience: _asYears(json['yearsOfExperience']),
       pricePerMinute: (json['pricePerMinute'] ?? 0).toDouble(),
       isAvailable: json['isAvailable'] ?? true,
       languages: (json['languages'] as List<dynamic>?)
@@ -64,7 +84,34 @@ class Advocate {
       jurisdictionState: json['jurisdictionState'],
       city: json['city'],
       isVerified: json['isVerified'] ?? (status == 'active'),
+      practiceAreas: practiceAreas ?? const [],
+      chatRatePerMinute: (json['chatRatePerMinute'] as num? ?? 0).toDouble(),
+      callRatePerMinute: (json['callRatePerMinute'] as num? ?? 0).toDouble(),
+      freeFirstConsultation: json['freeFirstConsultation'] == true,
     );
+  }
+
+  /// Zero is the default and means the advocate never stated a figure, so
+  /// it must never be read as "0 yrs exp" (defect 1040).
+  bool get hasExperience => yearsOfExperience > 0;
+
+  /// Directory label; the one place the zero-means-unstated rule is applied.
+  String get experienceLabel =>
+      hasExperience ? '$yearsOfExperience yrs exp' : 'Experience not specified';
+
+  bool get hasRates => chatRatePerMinute > 0 || callRatePerMinute > 0;
+
+  /// One-line charge summary for cards; never invents a figure.
+  String get rateSummary {
+    if (!hasRates) return 'Rates on request';
+    final parts = <String>[];
+    if (chatRatePerMinute > 0) {
+      parts.add('Chat ₹${chatRatePerMinute.toStringAsFixed(0)}/min');
+    }
+    if (callRatePerMinute > 0) {
+      parts.add('Call ₹${callRatePerMinute.toStringAsFixed(0)}/min');
+    }
+    return parts.join('  ·  ');
   }
 
   Map<String, dynamic> toJson() {
@@ -82,6 +129,10 @@ class Advocate {
       'jurisdictionState': jurisdictionState,
       'city': city,
       'isVerified': isVerified,
+      'practiceAreas': practiceAreas,
+      'chatRatePerMinute': chatRatePerMinute,
+      'callRatePerMinute': callRatePerMinute,
+      'freeFirstConsultation': freeFirstConsultation,
     };
   }
 }

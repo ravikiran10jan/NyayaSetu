@@ -81,26 +81,62 @@ class AdvocateCard extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                Icon(Icons.star, color: Colors.amber, size: 16),
+                const Icon(Icons.star, color: Colors.amber, size: 16),
                 const SizedBox(width: 4),
                 Text(
-                  '${advocate.rating.toStringAsFixed(1)}',
+                  advocate.rating.toStringAsFixed(1),
                   style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(width: 16),
-                Text(
-                  '${advocate.yearsOfExperience} yrs exp',
-                  style: TextStyle(color: Colors.grey[600]),
-                ),
-                const Spacer(),
-                Text(
-                  '₹${advocate.pricePerMinute.toStringAsFixed(0)}/min',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                Expanded(
+                  child: Text(
+                    // Zero means unstated, so it must not claim "0 yrs exp".
+                    advocate.experienceLabel,
+                    style: TextStyle(color: Colors.grey[600]),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            // Review item 1065: the rates shared the row above with the rating
+            // and the experience label, which left them about 160pt on a phone
+            // and split "Chat ... / Call ..." across two lines. Sharing could
+            // not be fixed by reweighting the flex factors, so the rates get the
+            // whole card width on a line of their own.
+            Align(
+              alignment: Alignment.centerRight,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  // Review items 1048 and 1051: the charges shown here are the
+                  // ones this advocate published, per mode. Nothing is derived
+                  // from the other mode and no figure is invented - an advocate
+                  // who published none reads "Rates on request".
+                  Text(
+                    advocate.rateSummary,
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                  // The free-first badge is driven by the advocate's own flag
+                  // only. Whether *this* client still has the offer is a server
+                  // decision the booking screen asks for, so the card never
+                  // promises it on the client's behalf.
+                  if (advocate.freeFirstConsultation)
+                    const Text(
+                      'First consultation free',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.green,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                ],
+              ),
             ),
             if (advocate.languages.isNotEmpty) ...[
               const SizedBox(height: 8),

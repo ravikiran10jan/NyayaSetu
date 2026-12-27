@@ -48,8 +48,11 @@ class LegalMatter {
       urgency: json['urgency'] ?? 'medium',
       cnrNumber: json['cnrNumber'],
       status: json['status'] ?? 'active',
+      // The backend reports 'pending' until a conflict check has run, so only an
+      // explicit 'conflict' may raise the warning; 'pending' and 'clear' do not.
       hasConflict: json['hasConflict'] == true ||
-          (conflictStatus is String && conflictStatus.toLowerCase() != 'none' && conflictStatus.isNotEmpty),
+          (conflictStatus is String &&
+              conflictStatus.toLowerCase() == 'conflict'),
       clientId: json['clientId'] ?? json['ownerUserId'] ?? '',
       createdAt: _parseDate(json['createdAt']),
     );

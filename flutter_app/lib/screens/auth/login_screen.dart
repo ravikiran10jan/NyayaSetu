@@ -36,11 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (mounted) {
       if (authProvider.isAuthenticated) {
-        if (authProvider.userRole == 'advocate') {
-          context.go('/advocate/dashboard');
-        } else {
-          context.go('/home');
-        }
+        context.go(authProvider.isAdvocate ? '/advocate/dashboard' : '/home');
       } else if (authProvider.error != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(authProvider.error!)),
@@ -54,12 +50,12 @@ class _LoginScreenState extends State<LoginScreen> {
     await authProvider.signInWithGoogle();
 
     if (mounted) {
-      if (authProvider.isAuthenticated) {
-        if (authProvider.userRole == 'advocate') {
-          context.go('/advocate/dashboard');
-        } else {
-          context.go('/home');
-        }
+      // Review item 1038: a Google account seen for the first time has no role
+      // yet, so it answers the role question before any dashboard opens.
+      if (authProvider.needsRoleSelection) {
+        context.go('/role-selection');
+      } else if (authProvider.isAuthenticated) {
+        context.go(authProvider.isAdvocate ? '/advocate/dashboard' : '/home');
       } else if (authProvider.error != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(authProvider.error!)),
@@ -74,12 +70,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        // Scrollable so the sign-in form stays usable while the keyboard is up;
+        // a fixed Column overflows by ~60px once the keyboard is shown.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Form(
             key: _formKey,
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Icon(
@@ -108,6 +105,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 48),
                 TextFormField(
+                  // Round 7: keyed so the QA gate can find the field without
+                  // depending on label text that changes with wording.
+                  key: const Key('login_email'),
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(
@@ -126,6 +126,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
+                  key: const Key('login_password'),
                   controller: _passwordController,
                   obscureText: true,
                   decoration: const InputDecoration(

@@ -16,6 +16,15 @@ class BookingStatusChip extends StatelessWidget {
         return AppTheme.green;
       case 'cancelled':
         return Colors.red;
+      // Review item 1052: a declined request used to fall through to the
+      // default grey, which read as "unknown" rather than as an outcome.
+      case 'declined':
+        return Colors.deepOrange;
+      // Review items 1060 and 1064: a slot that passed without the
+      // consultation happening is "missed". It is not red, which is already
+      // spoken for by cancelled, and not green, which reads as done.
+      case 'missed':
+        return const Color(0xFF8A6D3B);
       default:
         return Colors.grey;
     }
@@ -31,6 +40,11 @@ class BookingStatusChip extends StatelessWidget {
         return 'Completed';
       case 'cancelled':
         return 'Cancelled';
+      case 'declined':
+        return 'Declined';
+      // The word the client and the advocate both read for a passed slot.
+      case 'missed':
+        return 'Missed';
       default:
         return status;
     }

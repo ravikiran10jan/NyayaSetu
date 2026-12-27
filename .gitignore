@@ -48,3 +48,6 @@ Thumbs.db
 # Test outputs
 **/test-results/
 **/.gradle/
+
+# macOS AppleDouble resource forks
+._*

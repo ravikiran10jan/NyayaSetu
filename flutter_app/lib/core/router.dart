@@ -14,8 +14,18 @@ import '../screens/client/matter_detail_screen.dart';
 import '../screens/anonymous/anonymous_chat_screen.dart';
 import '../screens/advocate/advocate_dashboard_screen.dart';
 import '../screens/advocate/advocate_profile_screen.dart';
+import '../screens/advocate/wallet_screen.dart';
+import '../screens/admin/access_denied_screen.dart';
+import '../screens/admin/admin_applications_screen.dart';
 import '../screens/lawyer_application_screen.dart';
 import '../screens/privacy_center_screen.dart';
+
+/// Reviewer routes require the Firebase `admin` custom claim. The global
+/// redirect below covers every `/admin*` path; this route-level check keeps a
+/// future route in this file from shipping without the same guard.
+String? _adminGuard(BuildContext context, GoRouterState state) {
+  return context.read<AuthProvider>().isAdmin ? null : '/access-denied';
+}
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
@@ -80,6 +90,10 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const AdvocateProfileScreen(),
     ),
     GoRoute(
+      path: '/advocate/wallet',
+      builder: (context, state) => const AdvocateWalletScreen(),
+    ),
+    GoRoute(
       path: '/lawyer-application',
       builder: (context, state) => const LawyerApplicationScreen(),
     ),
@@ -87,15 +101,37 @@ final GoRouter appRouter = GoRouter(
       path: '/privacy',
       builder: (context, state) => const PrivacyCenterScreen(),
     ),
+    GoRoute(
+      path: '/admin/applications',
+      redirect: _adminGuard,
+      builder: (context, state) => const AdminApplicationsScreen(),
+    ),
+    GoRoute(
+      path: '/access-denied',
+      builder: (context, state) => const AccessDeniedScreen(),
+    ),
   ],
   redirect: (context, state) {
     final authProvider = context.read<AuthProvider>();
     final isAuthenticated = authProvider.isAuthenticated;
     final currentPath = state.uri.path;
 
+    // Post-login destination is role-specific. The admin claim is layered on
+    // top of the role, so a reviewer account still lands on its own role home
+    // and reaches the queue through the gated "Reviewer tools" entry.
+    if (isAuthenticated &&
+        (currentPath == '/login' ||
+            currentPath == '/register' ||
+            currentPath == '/')) {
+      if (authProvider.userRole == 'advocate') {
+        return '/advocate/dashboard';
+      }
+      return '/home';
+    }
+
     // Public routes that don't require authentication
     final publicRoutes = ['/login', '/register', '/anonymous', '/lawyer-application'];
-    
+
     if (publicRoutes.contains(currentPath)) {
       return null;
     }
@@ -105,12 +141,11 @@ final GoRouter appRouter = GoRouter(
       return '/login';
     }
 
-    // If authenticated and on login/register, redirect based on role
-    if (isAuthenticated && (currentPath == '/login' || currentPath == '/register')) {
-      if (authProvider.userRole == 'advocate') {
-        return '/advocate/dashboard';
-      }
-      return '/home';
+    // Every /admin* path needs the Firebase `admin` claim - the same condition
+    // the backend and the Firestore rules enforce. A non-admin gets an explicit
+    // refusal screen rather than landing in the review queue.
+    if (currentPath.startsWith('/admin') && !authProvider.isAdmin) {
+      return '/access-denied';
     }
 
     return null;

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../core/theme.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../core/theme.dart';
+import '../providers/auth_provider.dart';
 
 class PrivacyCenterScreen extends StatelessWidget {
   const PrivacyCenterScreen({super.key});
@@ -11,6 +15,18 @@ class PrivacyCenterScreen extends StatelessWidget {
         title: const Text('Privacy Center'),
         backgroundColor: AppTheme.saffron,
         foregroundColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back',
+          onPressed: () => _goBack(context),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.home_outlined),
+            tooltip: 'Home',
+            onPressed: () => _goHome(context),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -33,7 +49,7 @@ class PrivacyCenterScreen extends StatelessWidget {
             const SizedBox(height: 16),
             _buildSection(
               'Data Collection',
-              'NyayaSetu collects only the information necessary to provide legal consultation services. This includes your name, email, and consultation history.',
+              'Nyaygen collects only the information necessary to provide legal consultation services. This includes your name, email, and consultation history.',
             ),
             const SizedBox(height: 16),
             _buildSection(
@@ -94,7 +110,51 @@ class PrivacyCenterScreen extends StatelessWidget {
           ],
         ),
       ),
+      // Always-visible exit so the privacy screen is never a dead end.
+      bottomNavigationBar: Container(
+        color: Colors.white,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () => context.go('/profile'),
+                icon: const Icon(Icons.person_outline),
+                label: const Text(
+                  'Back to profile',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.saffron,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
+  }
+
+  /// Works for both a pushed route and a `go()` replacement: pop when there is
+  /// a stack entry, otherwise fall back to the profile screen (the place this
+  /// screen is normally opened from).
+  void _goBack(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/profile');
+    }
+  }
+
+  /// Mirrors the router's role landing: advocates land on their dashboard,
+  /// everyone else on the client home.
+  void _goHome(BuildContext context) {
+    final role = context.read<AuthProvider>().userRole;
+    context.go(role == 'advocate' ? '/advocate/dashboard' : '/home');
   }
 
   Widget _buildSection(String title, String content) {

@@ -18,12 +18,20 @@ class MatterRecord {
   });
 
   factory MatterRecord.fromJson(Map<String, dynamic> json) {
+    // The backend models a record as kind/body while this app speaks
+    // type/description, and rows stored under either spelling are still read.
+    // Both names therefore feed the same two fields.
+    final rawType = json['type'] ?? json['kind'];
+    final type = rawType?.toString() ?? '';
+    final rawDescription = json['description'] ?? json['body'];
+    final description = rawDescription?.toString() ?? '';
+
     return MatterRecord(
       id: json['id']?.toString() ?? '',
       matterId: json['matterId'] ?? '',
-      type: json['type'] ?? 'note',
+      type: type.isEmpty ? 'note' : type,
       title: json['title'] ?? '',
-      description: json['description'],
+      description: description.isEmpty ? null : description,
       createdAt: json['createdAt'] is int
           ? DateTime.fromMillisecondsSinceEpoch(json['createdAt'] as int)
           : (DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now()),

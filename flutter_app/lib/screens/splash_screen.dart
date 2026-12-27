@@ -32,8 +32,35 @@ class _SplashScreenState extends State<SplashScreen> {
         if (!mounted) return;
       }
       if (authProvider.isAuthenticated) {
-        if (authProvider.userRole == 'advocate') {
+        // Review item 1056: whether an advocate application is still under
+        // review is not part of the profile, and the redirect cannot await a
+        // network call, so it is read here once the profile has hydrated. A
+        // failed lookup falls through to the role branches below rather than
+        // blocking the splash.
+        try {
+          await authProvider.refreshApplicationStatus();
+        } catch (_) {
+          // Nothing to do: the role decides in that case.
+        }
+        if (!mounted) return;
+        // Review item 1038: a first-time social sign-in has a profile but has
+        // never chosen how it will use Nyaygen, so no dashboard is shown yet.
+        if (authProvider.needsRoleSelection) {
+          context.go('/role-selection');
+        } else if (authProvider.isApplicant) {
+          // Review item 1056: registering as an advocate does not change the
+          // role - it stays `client` until a reviewer approves - so the pending
+          // application, not the role, decides where this person lands.
+          context.go('/my-application');
+        } else if (authProvider.isAdvocate) {
+          // Review item 1045: the role owns the landing surface, so an approved
+          // advocate reaches their own dashboard even when the account also
+          // carries the reviewer claim.
           context.go('/advocate/dashboard');
+        } else if (authProvider.isAdmin) {
+          // Review item 1026: a client account carrying the reviewer claim lands
+          // on the review queue rather than the client home.
+          context.go('/admin/applications');
         } else {
           context.go('/home');
         }

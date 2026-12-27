@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nyayasetu/models/advocate.dart';
-import 'package:nyayasetu/models/user_profile.dart';
-import 'package:nyayasetu/widgets/advocate_card.dart';
-import 'package:nyayasetu/widgets/app_scaffold.dart';
+import 'package:nyaygen/models/advocate.dart';
+import 'package:nyaygen/models/user_profile.dart';
+import 'package:nyaygen/widgets/advocate_card.dart';
+import 'package:nyaygen/widgets/app_scaffold.dart';
 
 void main() {
   group('AdvocateCard', () {
