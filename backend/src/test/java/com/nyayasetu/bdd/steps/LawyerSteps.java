@@ -1,8 +1,11 @@
 package com.nyayasetu.bdd.steps;
 
+import com.google.firebase.auth.FirebaseAuth;
 import com.nyayasetu.dto.LawyerApplicationRequest;
+import com.nyayasetu.dto.LawyerReviewResult;
 import com.nyayasetu.model.Lawyer;
 import com.nyayasetu.repository.LawyerRepository;
+import com.nyayasetu.repository.UserProfileRepository;
 import com.nyayasetu.service.LawyerService;
 import io.cucumber.java.Before;
 import io.cucumber.java.en.Given;
@@ -17,13 +20,17 @@ public class LawyerSteps {
 
     private LawyerService lawyerService;
     private LawyerRepository lawyerRepository;
+    private UserProfileRepository userProfileRepository;
+    private FirebaseAuth firebaseAuth;
 
     private Lawyer lawyer;
 
     @Before
     public void setUp() {
         lawyerRepository = Mockito.mock(LawyerRepository.class);
-        lawyerService = new LawyerService(lawyerRepository);
+        userProfileRepository = Mockito.mock(UserProfileRepository.class);
+        firebaseAuth = Mockito.mock(FirebaseAuth.class);
+        lawyerService = new LawyerService(lawyerRepository, userProfileRepository, firebaseAuth);
     }
 
     @When("a lawyer application is submitted with name {string} email {string} bar council {string} enrolment {string}")
@@ -34,6 +41,9 @@ public class LawyerSteps {
             request.setEmail(email);
             request.setBarCouncil(barCouncil);
             request.setEnrolmentNumber(enrolmentNumber);
+            // Review item 1054: charges are mandatory, so a submittable
+            // application carries a real per-minute rate.
+            request.setChatRatePerMinute(500.0);
 
             Mockito.when(lawyerRepository.save(any(Lawyer.class))).thenAnswer(invocation -> {
                 Lawyer l = invocation.getArgument(0);
@@ -72,7 +82,9 @@ public class LawyerSteps {
     @When("an admin updates lawyer {string} status to {string} with note {string}")
     public void anAdminUpdatesLawyerStatusToWithNote(String lawyerId, String status, String verificationNote) {
         try {
-            lawyer = lawyerService.updateLawyerStatus(lawyerId, status, verificationNote, "admin@example.com");
+            LawyerReviewResult result =
+                    lawyerService.updateLawyerStatus(lawyerId, status, verificationNote, "admin@example.com");
+            lawyer = result == null ? null : result.getLawyer();
         } catch (Exception e) {
             TestContext.setThrownException(e);
         }

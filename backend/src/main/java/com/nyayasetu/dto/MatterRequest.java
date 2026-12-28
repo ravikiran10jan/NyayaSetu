@@ -8,6 +8,10 @@ public class MatterRequest {
     private String urgency;
     private String opposingParty;
     private String lawyerId;
+    private String cnrNumber;
+    // Defect 1063: a Boolean, so "field absent" stays distinguishable from
+    // an explicit false and only what the caller sent gets written.
+    private Boolean hasConflict;
 
     public MatterRequest() {}
 
@@ -25,4 +29,8 @@ public class MatterRequest {
     public void setOpposingParty(String opposingParty) { this.opposingParty = opposingParty; }
     public String getLawyerId() { return lawyerId; }
     public void setLawyerId(String lawyerId) { this.lawyerId = lawyerId; }
+    public String getCnrNumber() { return cnrNumber; }
+    public void setCnrNumber(String cnrNumber) { this.cnrNumber = cnrNumber; }
+    public Boolean getHasConflict() { return hasConflict; }
+    public void setHasConflict(Boolean hasConflict) { this.hasConflict = hasConflict; }
 }

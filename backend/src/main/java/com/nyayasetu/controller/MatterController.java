@@ -28,11 +28,21 @@ public class MatterController {
     @PostMapping
     public ResponseEntity<ApiResponse<MatterResponse>> createMatter(
             @RequestBody MatterRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @AuthenticationPrincipal FirebaseUserPrincipal principal) throws ExecutionException, InterruptedException {
-        
-        LegalMatter matter = matterService.createMatter(request, principal.getEmail(), principal.getUid());
+
+        MatterService.CreationResult result =
+            matterService.createMatter(request, principal.getEmail(), principal.getUid(), idempotencyKey);
+
+        if (!result.created()) {
+            // Replay of the same submission: hand back the stored matter so a
+            // double tap cannot produce a second record.
+            return ResponseEntity.ok(ApiResponse.success(
+                "Matter already created for this submission", new MatterResponse(result.matter())));
+        }
+
         return ResponseEntity.status(201).body(
-            ApiResponse.success("Matter created successfully", new MatterResponse(matter)));
+            ApiResponse.success("Matter created successfully", new MatterResponse(result.matter())));
     }
 
     @GetMapping("/my")
@@ -57,16 +67,20 @@ public class MatterController {
             return ResponseEntity.status(404).body(ApiResponse.error("Matter not found"));
         }
         
-        // Check if user is owner or assigned lawyer
-        if (!matter.getOwnerUserId().equals(principal.getUid()) && 
-            !matter.getLawyerId().equals(principal.getUid())) {
+        // Defect 1063: the owner is compared first and the assigned lawyer only
+        // when there is one. A matter created without a lawyer has no lawyerId,
+        // so the old direct .equals() dereference NPE'd on the read path.
+        if (!isMatterOwner(matter, principal.getUid())
+            && !isAssignedLawyer(matter, principal.getUid())) {
             return ResponseEntity.status(403).body(ApiResponse.error("Not authorized to view this matter"));
         }
         
         return ResponseEntity.ok(ApiResponse.success(new MatterResponse(matter)));
     }
 
-    @PutMapping("/{id}")
+    // Defect 1063: the app sends PATCH while older clients send PUT, so both
+    // verbs reach the same update handler.
+    @RequestMapping(value = "/{id}", method = {RequestMethod.PUT, RequestMethod.PATCH})
     public ResponseEntity<ApiResponse<MatterResponse>> updateMatter(
             @PathVariable String id,
             @RequestBody MatterRequest request,
@@ -115,5 +129,17 @@ public class MatterController {
         
         List<MatterRecord> records = matterService.getMatterRecords(id);
         return ResponseEntity.ok(ApiResponse.success(records));
+    }
+
+    /** True when the caller owns the matter. */
+    private static boolean isMatterOwner(LegalMatter matter, String userId) {
+        return userId != null && userId.equals(matter.getOwnerUserId());
+    }
+
+    /** True when the caller is the lawyer assigned to the matter; a matter
+     *  with no lawyer assigned never matches. */
+    private static boolean isAssignedLawyer(LegalMatter matter, String userId) {
+        String lawyerId = matter.getLawyerId();
+        return userId != null && lawyerId != null && !lawyerId.isEmpty() && lawyerId.equals(userId);
     }
 }

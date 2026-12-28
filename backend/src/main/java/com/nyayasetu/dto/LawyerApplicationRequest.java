@@ -11,6 +11,11 @@ public class LawyerApplicationRequest {
     private String city;
     private List<String> practiceAreas;
     private List<String> languages;
+    private Double chatRatePerMinute;
+    private Double callRatePerMinute;
+    private Boolean freeFirstConsultation;
+    /** Declared years in practice; absent means "not specified". */
+    private Integer yearsOfExperience;
 
     public LawyerApplicationRequest() {}
 
@@ -30,4 +35,12 @@ public class LawyerApplicationRequest {
     public void setPracticeAreas(List<String> practiceAreas) { this.practiceAreas = practiceAreas; }
     public List<String> getLanguages() { return languages; }
     public void setLanguages(List<String> languages) { this.languages = languages; }
+    public Double getChatRatePerMinute() { return chatRatePerMinute; }
+    public void setChatRatePerMinute(Double chatRatePerMinute) { this.chatRatePerMinute = chatRatePerMinute; }
+    public Double getCallRatePerMinute() { return callRatePerMinute; }
+    public void setCallRatePerMinute(Double callRatePerMinute) { this.callRatePerMinute = callRatePerMinute; }
+    public Boolean getFreeFirstConsultation() { return freeFirstConsultation; }
+    public void setFreeFirstConsultation(Boolean freeFirstConsultation) { this.freeFirstConsultation = freeFirstConsultation; }
+    public Integer getYearsOfExperience() { return yearsOfExperience; }
+    public void setYearsOfExperience(Integer yearsOfExperience) { this.yearsOfExperience = yearsOfExperience; }
 }

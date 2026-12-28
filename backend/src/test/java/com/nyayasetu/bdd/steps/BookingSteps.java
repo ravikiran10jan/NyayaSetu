@@ -1,10 +1,13 @@
 package com.nyayasetu.bdd.steps;
 
+import com.nyayasetu.config.FirebaseUserPrincipal;
 import com.nyayasetu.dto.BookingRequest;
 import com.nyayasetu.model.AdvocateBooking;
 import com.nyayasetu.model.Lawyer;
 import com.nyayasetu.repository.BookingRepository;
+import com.nyayasetu.repository.ClientProfileRepository;
 import com.nyayasetu.repository.LawyerRepository;
+import com.nyayasetu.repository.UserProfileRepository;
 import com.nyayasetu.service.AuditService;
 import com.nyayasetu.service.BookingService;
 import io.cucumber.java.Before;
@@ -24,6 +27,8 @@ public class BookingSteps {
     private BookingService bookingService;
     private BookingRepository bookingRepository;
     private LawyerRepository lawyerRepository;
+    private UserProfileRepository userProfileRepository;
+    private ClientProfileRepository clientProfileRepository;
     private AuditService auditService;
 
     private AdvocateBooking booking;
@@ -32,8 +37,13 @@ public class BookingSteps {
     public void setUp() {
         bookingRepository = Mockito.mock(BookingRepository.class);
         lawyerRepository = Mockito.mock(LawyerRepository.class);
+        userProfileRepository = Mockito.mock(UserProfileRepository.class);
+        clientProfileRepository = Mockito.mock(ClientProfileRepository.class);
         auditService = Mockito.mock(AuditService.class);
-        bookingService = new BookingService(bookingRepository, lawyerRepository, auditService);
+        // Review item 1048: booking creation now resolves the client's display name
+        // so the advocate's consultation list can name the client.
+        bookingService = new BookingService(bookingRepository, lawyerRepository, userProfileRepository,
+                clientProfileRepository, auditService);
     }
 
     @Given("an active lawyer with id {string} and email {string}")
@@ -187,6 +197,9 @@ public class BookingSteps {
         lawyer.setId(lawyerId);
         lawyer.setEmail(lawyerEmail);
         lawyer.setStatus("active");
+        // The service resolves the caller's advocate profile (users/{uid}.lawyerId
+        // first, then an email match), so this is the stored profile it finds.
+        Mockito.when(lawyerRepository.findAll()).thenReturn(List.of(lawyer));
 
         Mockito.when(bookingRepository.findById(bookingId)).thenReturn(booking);
         Mockito.when(lawyerRepository.findById(lawyerId)).thenReturn(lawyer);
@@ -196,7 +209,7 @@ public class BookingSteps {
     @When("the advocate with email {string} accepts booking {string}")
     public void theAdvocateWithEmailAcceptsBooking(String lawyerEmail, String bookingId) {
         try {
-            booking = bookingService.acceptBooking(bookingId, lawyerEmail);
+            booking = bookingService.acceptBooking(bookingId, principalFor(lawyerEmail));
         } catch (Exception e) {
             TestContext.setThrownException(e);
         }
@@ -217,7 +230,7 @@ public class BookingSteps {
     @When("the advocate with email {string} tries to accept booking {string}")
     public void theAdvocateWithEmailTriesToAcceptBooking(String lawyerEmail, String bookingId) {
         try {
-            booking = bookingService.acceptBooking(bookingId, lawyerEmail);
+            booking = bookingService.acceptBooking(bookingId, principalFor(lawyerEmail));
         } catch (Exception e) {
             TestContext.setThrownException(e);
         }
@@ -243,6 +256,7 @@ public class BookingSteps {
         lawyer.setId(lawyerId);
         lawyer.setEmail(lawyerEmail);
         lawyer.setStatus("active");
+        Mockito.when(lawyerRepository.findAll()).thenReturn(List.of(lawyer));
 
         Mockito.when(bookingRepository.findById(bookingId)).thenReturn(booking);
         Mockito.when(lawyerRepository.findById(lawyerId)).thenReturn(lawyer);
@@ -252,7 +266,7 @@ public class BookingSteps {
     @When("the advocate with email {string} completes booking {string}")
     public void theAdvocateWithEmailCompletesBooking(String lawyerEmail, String bookingId) {
         try {
-            booking = bookingService.completeBooking(bookingId, lawyerEmail);
+            booking = bookingService.completeBooking(bookingId, principalFor(lawyerEmail));
         } catch (Exception e) {
             TestContext.setThrownException(e);
         }
@@ -271,6 +285,7 @@ public class BookingSteps {
         lawyer.setId(lawyerId);
         lawyer.setEmail(lawyerEmail);
         lawyer.setStatus("active");
+        Mockito.when(lawyerRepository.findAll()).thenReturn(List.of(lawyer));
 
         Mockito.when(bookingRepository.findById(bookingId)).thenReturn(booking);
         Mockito.when(lawyerRepository.findById(lawyerId)).thenReturn(lawyer);
@@ -279,9 +294,17 @@ public class BookingSteps {
     @When("the advocate with email {string} tries to complete booking {string}")
     public void theAdvocateWithEmailTriesToCompleteBooking(String lawyerEmail, String bookingId) {
         try {
-            booking = bookingService.completeBooking(bookingId, lawyerEmail);
+            booking = bookingService.completeBooking(bookingId, principalFor(lawyerEmail));
         } catch (Exception e) {
             TestContext.setThrownException(e);
         }
+    }
+
+    /**
+     * The signed-in advocate. The uid deliberately has no users-document lawyerId,
+     * which is the "approved before registering" case the email fallback covers.
+     */
+    private static FirebaseUserPrincipal principalFor(String email) {
+        return new FirebaseUserPrincipal("uid-" + email, email, null);
     }
 }

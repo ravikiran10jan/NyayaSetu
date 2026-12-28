@@ -89,6 +89,17 @@ public class LawyerRepository {
         return lawyers;
     }
 
+    /** Latest application for an email address; emails are stored lower-case. */
+    public Lawyer findByEmail(String email) throws ExecutionException, InterruptedException {
+        ApiFuture<QuerySnapshot> future = firestore.collection(COLLECTION)
+                .whereEqualTo("email", email)
+                .get();
+        for (DocumentSnapshot document : future.get().getDocuments()) {
+            return fromDocument(document);
+        }
+        return null;
+    }
+
     private Lawyer fromDocument(DocumentSnapshot document) {
         Lawyer lawyer = new Lawyer(document.getData());
         lawyer.setId(document.getId());

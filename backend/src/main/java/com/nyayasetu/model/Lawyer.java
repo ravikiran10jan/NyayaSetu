@@ -24,6 +24,9 @@ public class Lawyer {
     private Integer yearsOfExperience;
     private Double pricePerMinute;
     private Boolean isAvailable;
+    private Double chatRatePerMinute;
+    private Double callRatePerMinute;
+    private Boolean freeFirstConsultation;
 
     public Lawyer() {}
 
@@ -56,22 +59,30 @@ public class Lawyer {
         this.pricePerMinute = pp instanceof Number ? ((Number) pp).doubleValue() : null;
         Object av = map.get("isAvailable");
         this.isAvailable = av instanceof Boolean ? (Boolean) av : null;
+        Object cr = map.get("chatRatePerMinute");
+        this.chatRatePerMinute = cr instanceof Number ? ((Number) cr).doubleValue() : null;
+        Object clr = map.get("callRatePerMinute");
+        this.callRatePerMinute = clr instanceof Number ? ((Number) clr).doubleValue() : null;
+        Object fr = map.get("freeFirstConsultation");
+        this.freeFirstConsultation = fr instanceof Boolean ? (Boolean) fr : null;
     }
 
     public Map<String, Object> toMap() {
+        // Map.entry throws on null, so every field is defaulted here: a partial
+        // application payload must never fail to persist.
         return Map.ofEntries(
-            Map.entry("id", id),
-            Map.entry("name", name),
-            Map.entry("email", email),
-            Map.entry("barCouncil", barCouncil),
-            Map.entry("enrolmentNumber", enrolmentNumber),
-            Map.entry("jurisdictionState", jurisdictionState),
-            Map.entry("city", city),
-            Map.entry("practiceAreas", practiceAreas),
-            Map.entry("languages", languages),
+            Map.entry("id", id != null ? id : ""),
+            Map.entry("name", name != null ? name : ""),
+            Map.entry("email", email != null ? email : ""),
+            Map.entry("barCouncil", barCouncil != null ? barCouncil : ""),
+            Map.entry("enrolmentNumber", enrolmentNumber != null ? enrolmentNumber : ""),
+            Map.entry("jurisdictionState", jurisdictionState != null ? jurisdictionState : ""),
+            Map.entry("city", city != null ? city : ""),
+            Map.entry("practiceAreas", practiceAreas != null ? practiceAreas : List.of()),
+            Map.entry("languages", languages != null ? languages : List.of()),
             Map.entry("verificationNote", verificationNote != null ? verificationNote : ""),
             Map.entry("verifiedAt", verifiedAt != null ? verifiedAt : 0L),
-            Map.entry("status", status),
+            Map.entry("status", status != null ? status : "pending"),
             Map.entry("reviewedBy", reviewedBy != null ? reviewedBy : ""),
             Map.entry("reviewedAt", reviewedAt != null ? reviewedAt : 0L),
             Map.entry("createdAt", createdAt != null ? createdAt : 0L),
@@ -79,7 +90,10 @@ public class Lawyer {
             Map.entry("rating", rating != null ? rating : 0.0),
             Map.entry("yearsOfExperience", yearsOfExperience != null ? yearsOfExperience : 0),
             Map.entry("pricePerMinute", pricePerMinute != null ? pricePerMinute : 0.0),
-            Map.entry("isAvailable", isAvailable != null ? isAvailable : true)
+            Map.entry("isAvailable", isAvailable != null ? isAvailable : true),
+            Map.entry("chatRatePerMinute", chatRatePerMinute != null ? chatRatePerMinute : 0.0),
+            Map.entry("callRatePerMinute", callRatePerMinute != null ? callRatePerMinute : 0.0),
+            Map.entry("freeFirstConsultation", freeFirstConsultation != null ? freeFirstConsultation : false)
         );
     }
 
@@ -124,4 +138,10 @@ public class Lawyer {
     public void setPricePerMinute(Double pricePerMinute) { this.pricePerMinute = pricePerMinute; }
     public Boolean getIsAvailable() { return isAvailable; }
     public void setIsAvailable(Boolean isAvailable) { this.isAvailable = isAvailable; }
+    public Double getChatRatePerMinute() { return chatRatePerMinute; }
+    public void setChatRatePerMinute(Double chatRatePerMinute) { this.chatRatePerMinute = chatRatePerMinute; }
+    public Double getCallRatePerMinute() { return callRatePerMinute; }
+    public void setCallRatePerMinute(Double callRatePerMinute) { this.callRatePerMinute = callRatePerMinute; }
+    public Boolean getFreeFirstConsultation() { return freeFirstConsultation; }
+    public void setFreeFirstConsultation(Boolean freeFirstConsultation) { this.freeFirstConsultation = freeFirstConsultation; }
 }

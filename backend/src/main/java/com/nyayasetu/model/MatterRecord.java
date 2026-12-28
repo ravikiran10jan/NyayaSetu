@@ -28,16 +28,19 @@ public class MatterRecord {
     }
 
     public Map<String, Object> toMap() {
+        // Map.entry throws on a null value, which is what turned a record
+        // posted with type/description into a 500. Every field is defaulted
+        // here, the same way id and title already were.
         return Map.ofEntries(
             Map.entry("id", id != null ? id : ""),
-            Map.entry("matterId", matterId),
-            Map.entry("author", author),
-            Map.entry("kind", kind),
+            Map.entry("matterId", matterId != null ? matterId : ""),
+            Map.entry("author", author != null ? author : ""),
+            Map.entry("kind", kind != null ? kind : ""),
             Map.entry("title", title != null ? title : ""),
             Map.entry("body", body != null ? body : ""),
             Map.entry("dueAt", dueAt != null ? dueAt : 0L),
             Map.entry("completedAt", completedAt != null ? completedAt : 0L),
-            Map.entry("createdAt", createdAt)
+            Map.entry("createdAt", createdAt != null ? createdAt : 0L)
         );
     }
 
@@ -54,6 +57,14 @@ public class MatterRecord {
     public void setTitle(String title) { this.title = title; }
     public String getBody() { return body; }
     public void setBody(String body) { this.body = body; }
+    // Defect 1062: the client names these type/description while the
+    // document stores kind/body. Both spellings read and write the same
+    // value, so a payload in either shape lands in the same document and
+    // the response carries both names.
+    public String getType() { return kind; }
+    public void setType(String type) { this.kind = type; }
+    public String getDescription() { return body; }
+    public void setDescription(String description) { this.body = description; }
     public Long getDueAt() { return dueAt; }
     public void setDueAt(Long dueAt) { this.dueAt = dueAt; }
     public Long getCompletedAt() { return completedAt; }

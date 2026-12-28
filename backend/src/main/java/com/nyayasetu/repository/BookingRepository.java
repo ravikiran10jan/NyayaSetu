@@ -68,16 +68,43 @@ public class BookingRepository {
 
     public List<AdvocateBooking> findConflictingBookings(String lawyerId, Long scheduledStartsAt, Long scheduledEndsAt) 
             throws ExecutionException, InterruptedException {
-        // Find bookings where status is requested or accepted AND time overlaps
+        return findConflictingBookings(lawyerId, scheduledStartsAt, scheduledEndsAt, null);
+    }
+
+    /**
+     * The same overlap test, ignoring one booking by id.
+     *
+     * Rescheduling needs this: the booking being moved is still requested or
+     * accepted while it is being edited, so without the exclusion it would
+     * collide with its own previous slot. Still one equality filter (automatic
+     * index) plus an in-memory test, so no composite index is required.
+     */
+    public List<AdvocateBooking> findConflictingBookings(String lawyerId, Long scheduledStartsAt,
+                                                         Long scheduledEndsAt, String excludeBookingId)
+            throws ExecutionException, InterruptedException {
+        List<AdvocateBooking> bookings = new ArrayList<>();
+        if (lawyerId == null || lawyerId.trim().isEmpty()
+                || scheduledStartsAt == null || scheduledEndsAt == null) {
+            return bookings;
+        }
+        // Single-field filter (uses the automatic index) + in-memory overlap test,
+        // so this never depends on a multi-field composite index being deployed.
         ApiFuture<QuerySnapshot> future = firestore.collection(COLLECTION)
                 .whereEqualTo("lawyerId", lawyerId)
-                .whereIn("status", List.of("requested", "accepted"))
-                .whereLessThanOrEqualTo("scheduledStartsAt", scheduledEndsAt)
-                .whereGreaterThanOrEqualTo("scheduledEndsAt", scheduledStartsAt)
                 .get();
-        List<AdvocateBooking> bookings = new ArrayList<>();
         for (DocumentSnapshot document : future.get().getDocuments()) {
-            bookings.add(new AdvocateBooking(document.getData()));
+            AdvocateBooking b = new AdvocateBooking(document.getData());
+            if (excludeBookingId != null
+                    && (excludeBookingId.equals(document.getId()) || excludeBookingId.equals(b.getId()))) {
+                continue;
+            }
+            boolean active = "requested".equals(b.getStatus()) || "accepted".equals(b.getStatus());
+            if (!active || b.getScheduledStartsAt() == null || b.getScheduledEndsAt() == null) {
+                continue;
+            }
+            if (b.getScheduledStartsAt() <= scheduledEndsAt && b.getScheduledEndsAt() >= scheduledStartsAt) {
+                bookings.add(b);
+            }
         }
         return bookings;
     }

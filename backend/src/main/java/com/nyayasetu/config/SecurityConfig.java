@@ -34,9 +34,16 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/error").permitAll()
                 .requestMatchers("/api/anonymous/**").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/advocates", "/api/advocates/**").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/lawyer-applications").permitAll()
+                // Review item 1055: the operator bootstrap carries a shared secret
+                // header, not a Firebase token, so there is no principal to check
+                // on that call path. OperatorController refuses 503 when
+                // OPERATOR_BOOTSTRAP_SECRET is unset and 403 on a wrong header, so
+                // the secret - not this matcher - is the gate.
+                .requestMatchers("/api/operator/**").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
